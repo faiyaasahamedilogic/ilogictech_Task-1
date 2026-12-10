@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Expense Logger (Practice)</title>
+</head>
+<body>
+    <h1>Smart Expense Logger</h1>
+
+    <!-- Step 1: User types one line of text -->
+    <form action="/extract" method="post">
+        <input type="text" name="raw_text" placeholder="lunch with client 450 rs yesterday" size="40">
+        <button type="submit">Extract</button>
+    </form>
+
+    <!-- Step 2: Show editable table if we have extracted data -->
+    {% if expense %}
+    <h2>Review &amp; Edit Before Saving</h2>
+    <form action="/save" method="post">
+        <table border="1" cellpadding="6">
+            <tr>
+                <th>Amount</th>
+                <th>Currency</th>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Vendor</th>
+                <th>Note</th>
+            </tr>
+            <tr>
+                <td><input type="text" name="amount" value="{{ expense.amount }}"></td>
+                <td><input type="text" name="currency" value="{{ expense.currency }}"></td>
+                <td><input type="text" name="date" value="{{ expense.date }}"></td>
+                <td><input type="text" name="category" value="{{ expense.category }}"></td>
+                <td><input type="text" name="vendor" value="{{ expense.vendor }}"></td>
+                <td><input type="text" name="note" value="{{ expense.note }}"></td>
+            </tr>
+        </table>
+        <br>
+        <button type="submit">Save</button>
+    </form>
+    {% endif %}
+
+    <!-- Step 3: Confirmation after saving -->
+    {% if saved %}
+    <p><strong>Saved!</strong> Server received: {{ saved }}</p>
+    {% endif %}
+</body>
+</html>
