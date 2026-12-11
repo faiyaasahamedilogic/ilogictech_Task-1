@@ -1,15 +1,18 @@
-from datetime import date
+from datetime import date, datetime
 import json
 import os
+import sqlite3
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, request
+from flask import Flask, redirect, render_template, request, url_for
 from groq import Groq
 
 # Load secret keys from .env into environment variables
 load_dotenv()
 
 app = Flask(__name__)
+
+DB_PATH = "expenses.db"
 
 EMPTY_EXPENSE = {
     "amount": "",
@@ -19,6 +22,60 @@ EMPTY_EXPENSE = {
     "vendor": "unknown",
     "note": "",
 }
+
+
+def get_db_connection():
+    """Open a connection to expenses.db with dictionary-like row access."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    """Create the expenses table if it does not exist yet."""
+    conn = get_db_connection()
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS expenses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            amount REAL NOT NULL,
+            currency TEXT NOT NULL,
+            date TEXT NOT NULL,
+            category TEXT NOT NULL,
+            vendor TEXT NOT NULL,
+            note TEXT NOT NULL
+        )
+        """
+    )
+    conn.commit()
+    conn.close()
+
+
+def validate_expense(form_data):
+    """Validate and clean submitted form fields. Returns (data_dict, error_str)."""
+    raw_values = {
+        "amount": form_data.get("amount", "").strip(),
+        "currency": form_data.get("currency", "").strip() or "INR",
+        "date": form_data.get("date", "").strip(),
+        "category": form_data.get("category", "").strip() or "Other",
+        "vendor": form_data.get("vendor", "").strip() or "unknown",
+        "note": form_data.get("note", "").strip(),
+    }
+
+    try:
+        amount_val = float(raw_values["amount"])
+        if amount_val <= 0:
+            return raw_values, "Amount must be greater than 0."
+    except ValueError:
+        return raw_values, "Amount must be a valid number (for example: 450)."
+
+    try:
+        datetime.strptime(raw_values["date"], "%Y-%m-%d")
+    except ValueError:
+        return raw_values, "Date must be in YYYY-MM-DD format (for example: 2026-12-10)."
+
+    cleaned = {**raw_values, "amount": amount_val}
+    return cleaned, None
 
 
 def extract_expense_with_ai(raw_text: str) -> dict:
@@ -63,9 +120,12 @@ User text: {raw_text}"""
     }
 
 
+init_db()
+
+
 @app.route("/", methods=["GET"])
 def index():
-    return render_template("index.html", expense=None, saved=None, error=None, raw_text="")
+    return render_template("index.html", expense=None, error=None, raw_text="")
 
 
 @app.route("/extract", methods=["POST"])
@@ -75,7 +135,6 @@ def extract():
         return render_template(
             "index.html",
             expense=None,
-            saved=None,
             error="Please type an expense first.",
             raw_text="",
         )
@@ -91,7 +150,6 @@ def extract():
     return render_template(
         "index.html",
         expense=expense,
-        saved=None,
         error=error,
         raw_text=raw_text,
     )
@@ -99,16 +157,45 @@ def extract():
 
 @app.route("/save", methods=["POST"])
 def save():
-    # Still just prints to terminal for now — next step adds SQLite!
-    submitted_data = dict(request.form)
-    print("Saved to server:", submitted_data)
-    return render_template(
-        "index.html",
-        expense=None,
-        saved=submitted_data,
-        error=None,
-        raw_text="",
+    cleaned, error = validate_expense(request.form)
+    if error:
+        # Re-show the editable table with the user's typed values preserved
+        return render_template(
+            "index.html",
+            expense=cleaned,
+            error=error,
+            raw_text="",
+        )
+
+    conn = get_db_connection()
+    conn.execute(
+        """
+        INSERT INTO expenses (amount, currency, date, category, vendor, note)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            cleaned["amount"],
+            cleaned["currency"],
+            cleaned["date"],
+            cleaned["category"],
+            cleaned["vendor"],
+            cleaned["note"],
+        ),
     )
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("list_expenses"))
+
+
+@app.route("/list", methods=["GET"])
+def list_expenses():
+    conn = get_db_connection()
+    expenses = conn.execute(
+        "SELECT id, amount, currency, date, category, vendor, note FROM expenses ORDER BY id DESC"
+    ).fetchall()
+    conn.close()
+    return render_template("list.html", expenses=expenses)
 
 
 if __name__ == "__main__":

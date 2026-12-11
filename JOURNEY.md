@@ -4,7 +4,7 @@
 
 ---
 
-## What We Built & Learned So Far
+## What We Built & Learned
 
 ### 1. Browser ↔ Flask Loop (Practice App)
 - Built a minimal 3-route Flask app (`/` → `/extract` → `/save`) using hardcoded data first.
@@ -23,8 +23,9 @@
   3. Test a candidate (`openai/gpt-oss-20b`) in isolation with `python -c "..."` to confirm it returns clean JSON.
   4. Update `app.py` and re-test in the browser.
 
----
-
-## Remaining Roadmap
-- **Step 2:** Add server-side validation (`amount` as number, `date` as `YYYY-MM-DD`) and save expenses to SQLite (`expenses.db`) using parameterized queries (`?` placeholders).
-- **Step 3:** Add `/list` view (`templates/list.html`), basic styling (`static/style.css`), edge-case testing, and demo walkthrough prep.
+### 4. Server Validation, SQLite, `/list`, & Styling
+- **Startup (`init_db`):** Automatically creates `expenses.db` and the `expenses` table (`CREATE TABLE IF NOT EXISTS`).
+- **Validation (`validate_expense`):** Checks that `amount` is a positive number and `date` is a valid `YYYY-MM-DD` date before touching the database; re-shows the editable table with the user's values if invalid.
+- **SQL Injection Prevention:** Uses `?` placeholders in `INSERT INTO expenses ... VALUES (?, ?, ?, ?, ?, ?)` so SQLite keeps the SQL command separate from user data.
+- **Post/Redirect/Get (`redirect(url_for("list_expenses"))`):** After saving, redirects to `/list` so refreshing the browser reloads the list instead of re-submitting and duplicating the expense.
+- **List View & Styling:** Added `templates/list.html` (`ORDER BY id DESC`) and `static/style.css` for clean layout and table styling.

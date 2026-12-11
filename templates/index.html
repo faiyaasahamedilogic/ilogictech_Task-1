@@ -3,56 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <title>Smart Expense Logger</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <h1>Smart Expense Logger</h1>
+    <div class="container">
+        <h1>Smart Expense Logger</h1>
+        <a class="nav-link" href="/list">View All Saved Expenses &rarr;</a>
 
-    <!-- Step 1: User types one line of text -->
-    <form action="/extract" method="post">
-        <input
-            type="text"
-            name="raw_text"
-            value="{{ raw_text or '' }}"
-            placeholder="lunch with client 450 rs yesterday"
-            size="45"
-        >
-        <button type="submit">Extract</button>
-    </form>
+        <!-- Step 1: User types one line of text -->
+        <form class="extract-form" action="/extract" method="post">
+            <input
+                type="text"
+                name="raw_text"
+                value="{{ raw_text or '' }}"
+                placeholder="e.g. lunch with client 450 rs yesterday"
+            >
+            <button type="submit">Extract</button>
+        </form>
 
-    {% if error %}
-    <p style="color: #b00020;"><strong>{{ error }}</strong></p>
-    {% endif %}
+        {% if error %}
+        <div class="error-box">{{ error }}</div>
+        {% endif %}
 
-    <!-- Step 2: Show editable table if we have extracted data -->
-    {% if expense %}
-    <h2>Review &amp; Edit Before Saving</h2>
-    <form action="/save" method="post">
-        <table border="1" cellpadding="6">
-            <tr>
-                <th>Amount</th>
-                <th>Currency</th>
-                <th>Date</th>
-                <th>Category</th>
-                <th>Vendor</th>
-                <th>Note</th>
-            </tr>
-            <tr>
-                <td><input type="text" name="amount" value="{{ expense.amount }}"></td>
-                <td><input type="text" name="currency" value="{{ expense.currency }}"></td>
-                <td><input type="text" name="date" value="{{ expense.date }}"></td>
-                <td><input type="text" name="category" value="{{ expense.category }}"></td>
-                <td><input type="text" name="vendor" value="{{ expense.vendor }}"></td>
-                <td><input type="text" name="note" value="{{ expense.note }}"></td>
-            </tr>
-        </table>
-        <br>
-        <button type="submit">Save</button>
-    </form>
-    {% endif %}
-
-    <!-- Step 3: Confirmation after saving -->
-    {% if saved %}
-    <p><strong>Saved!</strong> Server received: {{ saved }}</p>
-    {% endif %}
+        <!-- Step 2: Show editable table if we have extracted data -->
+        {% if expense %}
+        <h2>Review &amp; Edit Before Saving</h2>
+        <form action="/save" method="post">
+            <table>
+                <tr>
+                    <th>Amount</th>
+                    <th>Currency</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Vendor</th>
+                    <th>Note</th>
+                </tr>
+                <tr>
+                    <td><input type="text" name="amount" value="{{ expense.amount }}"></td>
+                    <td><input type="text" name="currency" value="{{ expense.currency }}"></td>
+                    <td><input type="text" name="date" value="{{ expense.date }}"></td>
+                    <td><input type="text" name="category" value="{{ expense.category }}"></td>
+                    <td><input type="text" name="vendor" value="{{ expense.vendor }}"></td>
+                    <td><input type="text" name="note" value="{{ expense.note }}"></td>
+                </tr>
+            </table>
+            <div class="save-actions">
+                <button type="submit">Save</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
 </body>
 </html>

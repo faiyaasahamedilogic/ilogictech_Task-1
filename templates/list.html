@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Saved Expenses — Smart Expense Logger</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Saved Expenses</h1>
+        <a class="nav-link" href="/">&larr; Add New Expense</a>
+
+        {% if expenses %}
+        <table>
+            <tr>
+                <th>Amount</th>
+                <th>Currency</th>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Vendor</th>
+                <th>Note</th>
+            </tr>
+            {% for item in expenses %}
+            <tr>
+                <td>{{ item.amount }}</td>
+                <td>{{ item.currency }}</td>
+                <td>{{ item.date }}</td>
+                <td>{{ item.category }}</td>
+                <td>{{ item.vendor }}</td>
+                <td>{{ item.note }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="empty-state">No expenses saved yet. Add one from the home page!</p>
+        {% endif %}
+    </div>
+</body>
+</html>
